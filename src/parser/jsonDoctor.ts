@@ -142,6 +142,7 @@ function countKeysAndDepth(value: unknown): { keys: number; maxDepth: number } {
       stack.push({ value: entries[i][1], depth: current.depth + 1 });
     }
   }
+
   return { keys, maxDepth };
 }
 
@@ -218,7 +219,11 @@ function controlledFailure(input: string, message: string): JsonErrorDetail {
   return { message, ...location, hint: 'The JSON could not be processed safely. Try simplifying the input.', snippet: buildSnippet(input, 1, 1) };
 }
 
-export function validateJson(input: string): ValidationResult {
+type AnalyzedJson =
+  | { valid: true; value: unknown; minified: string; stats: JsonStats }
+  | { valid: false; error: JsonErrorDetail };
+
+function analyzeJson(input: string): AnalyzedJson {
   if (!input.trim()) {
     return {
       valid: false,
@@ -244,12 +249,19 @@ export function validateJson(input: string): ValidationResult {
     return {
       valid: true,
       value,
+      minified,
       stats: { rawBytes, minifiedBytes, savingsPercent, keys, maxDepth, rootType: getRootType(value) },
     };
   } catch (err) {
     const message = err instanceof Error ? `Unable to process JSON safely: ${err.message}` : 'Unable to process JSON safely.';
     return { valid: false, error: controlledFailure(input, message) };
   }
+}
+
+export function validateJson(input: string): ValidationResult {
+  const result = analyzeJson(input);
+  if (!result.valid) return result;
+  return { valid: true, value: result.value, stats: result.stats };
 }
 
 export function formatJson(input: string, options: FormatOptions = { indent: 2, sortKeys: false }): { ok: true; output: string; stats: JsonStats } | { ok: false; error: JsonErrorDetail } {
@@ -268,14 +280,7 @@ export function formatJson(input: string, options: FormatOptions = { indent: 2, 
 }
 
 export function minifyJson(input: string): { ok: true; output: string; stats: JsonStats } | { ok: false; error: JsonErrorDetail } {
-  const result = validateJson(input);
+  const result = analyzeJson(input);
   if (!result.valid) return { ok: false, error: result.error };
-  try {
-    const output = JSON.stringify(result.value);
-    if (typeof output !== 'string') throw new Error('JSON serialization did not produce output.');
-    return { ok: true, output, stats: result.stats };
-  } catch (err) {
-    const message = err instanceof Error ? `Unable to minify JSON safely: ${err.message}` : 'Unable to minify JSON safely.';
-    return { ok: false, error: controlledFailure(input, message) };
-  }
+  return { ok: true, output: result.minified, stats: result.stats };
 }
