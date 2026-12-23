@@ -1,11 +1,69 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>JSON Doctor — Ghanex Tech</title>
+    <link rel="icon" type="image/svg+xml" href="/assest/logo.svg" />
+    <title>JSON Doctor — Work with JSON. Without the hassle.</title>
+    <meta
+      name="description"
+      content="Validate JSON, inspect structures, fix syntax errors and convert data between formats using open-source, browser-based developer tools."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://jsondoctor.ghanextech.com/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="JSON Doctor" />
+    <meta property="og:title" content="JSON Doctor — Work with JSON. Without the hassle." />
+    <meta
+      property="og:description"
+      content="Validate JSON, inspect structures, fix syntax errors and convert data between formats using open-source, browser-based developer tools."
+    />
+    <meta property="og:url" content="https://jsondoctor.ghanextech.com/" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="JSON Doctor — Work with JSON. Without the hassle." />
+    <meta
+      name="twitter:description"
+      content="Validate JSON, inspect structures, fix syntax errors and convert data between formats using open-source, browser-based developer tools."
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "Ghanex Tech",
+            "url": "https://ghanextech.com/",
+            "email": "ghanextech@gmail.com",
+            "sameAs": [
+              "https://github.com/ghanextech/",
+              "https://www.linkedin.com/company/ghanex-tech/",
+              "https://x.com/ghanextech",
+              "https://www.youtube.com/@GhanexTech"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "name": "JSON Doctor",
+            "url": "https://jsondoctor.ghanextech.com/",
+            "description": "Open-source developer utility platform by Ghanex Open (Ghanex Tech) for validating, formatting, minifying, and inspecting JSON."
+          }
+        ]
+      }
+    </script>
   </head>
-  <body class="bg-slate-950 text-slate-100 antialiased">
+  <body class="bg-[#0B1220] text-[#E5E7EB] antialiased selection:bg-[#3B82F6]/30 selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

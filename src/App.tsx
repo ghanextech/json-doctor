@@ -1,141 +1,432 @@
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { validateJson, type FormatOptions } from "./parser/jsonDoctor";
 import {
-  formatJson,
-  minifyJson,
-  validateJson,
-  type FormatOptions,
-} from "./parser/jsonDoctor";
-import { Header } from "./Components/Header/Header";
-import { Toolbar } from "./Components/Toolbar/Toolbar";
-import { Diagnostics } from "./Components/Diagnostics/Diagnostics";
-import { JsonEditors } from "./Components/JsonEditors/JsonEditors";
+  getCategoryMeta,
+  getToolById,
+  TOOLS_REGISTRY,
+  type ToolCategoryId,
+} from "./data/toolsRegistry";
+import {
+  CATEGORY_SEO_CONTENT,
+  IMPLEMENTED_TOOL_SEO,
+} from "./data/toolSeoContent";
+import { applyPageSeo } from "./lib/seo";
+import { TopNav, type AppPage } from "./components/layout/TopNav";
+import { AppFloatingDock } from "./components/layout/AppFloatingDock";
+import { HomePage } from "./components/pages/HomePage";
+import { ExplorePage } from "./components/pages/ExplorePage";
+import { AboutPage } from "./components/pages/AboutPage";
+import {
+  ToolWorkspace,
+  VALID_SAMPLE,
+} from "./components/workspace/ToolWorkspace";
+import {
+  QuickPanelDialog,
+  SearchDialog,
+} from "./components/modals/QuickDialogs";
 
-const VALID_SAMPLE = `{
-  "service": "ghanex-api",
-  "version": "1.2.0",
-  "active": true,
-  "endpoints": [
-    { "method": "GET", "path": "/health", "auth": false },
-    { "method": "POST", "path": "/v1/invoices", "auth": true }
-  ],
-  "limits": {
-    "requestsPerMinute": 120,
-    "maxPayloadKb": 512
+const FAVORITES_KEY = "json-doctor:favorites";
+const RECENT_KEY = "json-doctor:recent";
+const THEME_KEY = "json-doctor:theme";
+
+interface ParsedRoute {
+  page: AppPage;
+  toolId: string;
+  categoryId: ToolCategoryId | "all";
+  isDirectoryRoot?: boolean;
+}
+
+function parseLocationPath(pathname: string): ParsedRoute {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  if (clean === "/") {
+    return { page: "home", toolId: "json-validator", categoryId: "all" };
   }
-}`;
+  if (clean === "/about") {
+    return { page: "about", toolId: "json-validator", categoryId: "all" };
+  }
+  if (clean === "/explore") {
+    return { page: "explore", toolId: "json-validator", categoryId: "all" };
+  }
+  if (clean === "/tools") {
+    return {
+      page: "explore",
+      toolId: "json-validator",
+      categoryId: "all",
+      isDirectoryRoot: true,
+    };
+  }
+  if (clean.startsWith("/categories/")) {
+    const catId = clean.slice("/categories/".length) as ToolCategoryId;
+    if (getCategoryMeta(catId)) {
+      return { page: "explore", toolId: "json-validator", categoryId: catId };
+    }
+  }
+  if (clean.startsWith("/tools/")) {
+    const toolId = clean.slice("/tools/".length);
+    if (getToolById(toolId)) {
+      return { page: "tools", toolId, categoryId: "all" };
+    }
+  }
+  return { page: "home", toolId: "json-validator", categoryId: "all" };
+}
 
-const BROKEN_SAMPLE = `{
-  "service": "ghanex-api",
-  "version": "1.2.0",
-  "endpoints": [
-    { "method": "GET", "path": "/health" },
-  ]
-}`;
+function loadStoredList(key: string, fallback: string[]): string[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 export function App() {
+  const initialRoute = useMemo(
+    () => parseLocationPath(window.location.pathname),
+    [],
+  );
+
+  const [page, setPage] = useState<AppPage>(initialRoute.page);
+  const [activeToolId, setActiveToolId] = useState<string>(initialRoute.toolId);
+  const [exploreCategory, setExploreCategory] = useState<ToolCategoryId | "all">(
+    initialRoute.categoryId,
+  );
+  const [isToolsDirectory, setIsToolsDirectory] = useState<boolean>(
+    Boolean(initialRoute.isDirectoryRoot),
+  );
+
   const [input, setInput] = useState<string>(VALID_SAMPLE);
   const [output, setOutput] = useState<string>("");
   const [indent, setIndent] = useState<FormatOptions["indent"]>(2);
   const [sortKeys, setSortKeys] = useState<boolean>(false);
-  const [copied, setCopied] = useState<boolean>(false);
-  const [uploadedFileName, setUploadedFileName] = useState<string>("");
+
+  const [favorites, setFavorites] = useState<string[]>(() =>
+    loadStoredList(FAVORITES_KEY, ["json-validator", "json-formatter"]),
+  );
+  const [recentIds, setRecentIds] = useState<string[]>(() =>
+    loadStoredList(RECENT_KEY, ["json-validator"]),
+  );
+
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickTab, setQuickTab] = useState<"favorites" | "recent" | "settings">(
+    "favorites",
+  );
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    try {
+      return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
+
   const validation = useMemo(() => validateJson(input), [input]);
+  const activeTool = useMemo(
+    () => getToolById(activeToolId) ?? TOOLS_REGISTRY[0],
+    [activeToolId],
+  );
 
-  const handleFormat = () => {
-    const res = formatJson(input, { indent, sortKeys });
-    if (res.ok) {
-      setOutput(res.output);
+  useEffect(() => {
+    const onPopState = () => {
+      const next = parseLocationPath(window.location.pathname);
+      setPage(next.page);
+      setActiveToolId(next.toolId);
+      setExploreCategory(next.categoryId);
+      setIsToolsDirectory(Boolean(next.isDirectoryRoot));
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "light") {
+      root.classList.remove("dark");
+      root.classList.add("light");
     } else {
-      setOutput("");
+      root.classList.remove("light");
+      root.classList.add("dark");
     }
-  };
-
-  const handleMinify = () => {
-    const res = minifyJson(input);
-    if (res.ok) {
-      setOutput(res.output);
-    } else {
-      setOutput("");
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // ignore storage errors
     }
-  };
+  }, [theme]);
 
-  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setInput(reader.result);
-        setOutput("");
-        setUploadedFileName(file.name);
+  useEffect(() => {
+    if (page === "home") {
+      applyPageSeo({
+        title: "JSON Doctor — Work with JSON. Without the hassle.",
+        description:
+          "Validate JSON, inspect structures, fix syntax errors and convert data between formats using tools built for everyday development work.",
+        path: "/",
+      });
+      return;
+    }
+
+    if (page === "about") {
+      applyPageSeo({
+        title: "About JSON Doctor — Ghanex Open & Ghanex Tech",
+        description:
+          "Learn about JSON Doctor, an open-source developer utility under Ghanex Open (Ghanex Tech), built for local JSON validation and formatting.",
+        path: "/about",
+        breadcrumbs: [
+          { name: "Home", path: "/" },
+          { name: "About Us", path: "/about" },
+        ],
+      });
+      return;
+    }
+
+    if (page === "explore") {
+      if (exploreCategory !== "all") {
+        const catMeta = getCategoryMeta(exploreCategory);
+        const catSeo = CATEGORY_SEO_CONTENT[exploreCategory];
+        applyPageSeo({
+          title: catSeo.seoTitle,
+          description: catSeo.metaDescription,
+          path: `/categories/${exploreCategory}`,
+          breadcrumbs: [
+            { name: "Home", path: "/" },
+            { name: "Tools", path: "/tools" },
+            { name: catMeta?.name ?? exploreCategory, path: `/categories/${exploreCategory}` },
+          ],
+        });
+        return;
+      }
+
+      if (isToolsDirectory) {
+        applyPageSeo({
+          title: "All JSON Developer Tools Directory — JSON Doctor",
+          description:
+            "Browse JSON Doctor's developer tool directory across validators, formatters, viewers, converters, code generators, and workflow utilities.",
+          path: "/tools",
+          breadcrumbs: [
+            { name: "Home", path: "/" },
+            { name: "Tools", path: "/tools" },
+          ],
+        });
+        return;
+      }
+
+      applyPageSeo({
+        title: "Explore JSON Guides & Developer Tools — JSON Doctor",
+        description:
+          "Practical JSON guides covering syntax errors, formatting, data types, and API payload debugging alongside JSON Doctor's tool directory.",
+        path: "/explore",
+        breadcrumbs: [
+          { name: "Home", path: "/" },
+          { name: "Explore", path: "/explore" },
+        ],
+      });
+      return;
+    }
+
+    if (page === "tools") {
+      const seo = IMPLEMENTED_TOOL_SEO[activeTool.id];
+      const catMeta = getCategoryMeta(activeTool.category);
+      applyPageSeo({
+        title: seo?.seoTitle ?? `${activeTool.name} — JSON Doctor`,
+        description: seo?.metaDescription ?? activeTool.description,
+        path: `/tools/${activeTool.id}`,
+        indexable: activeTool.status === "implemented",
+        breadcrumbs: [
+          { name: "Home", path: "/" },
+          {
+            name: catMeta?.name ?? "Tools",
+            path: `/categories/${activeTool.category}`,
+          },
+          { name: activeTool.name, path: `/tools/${activeTool.id}` },
+        ],
+        appSchema:
+          activeTool.status === "implemented"
+            ? {
+                name: activeTool.name,
+                description: seo?.metaDescription ?? activeTool.description,
+                category: catMeta?.name ?? "Developer Tools",
+              }
+            : undefined,
+      });
+    }
+  }, [page, activeTool, exploreCategory, isToolsDirectory]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
       }
     };
-    reader.readAsText(file);
-    e.target.value = "";
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const pushPath = (path: string) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, "", path);
+    }
   };
 
-  const handleCopy = async () => {
-    const textToCopy = output || (validation.valid ? input : "");
-    if (!textToCopy) return;
-    await navigator.clipboard.writeText(textToCopy);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  };
-
-  const handleDownload = () => {
-    const content = output || input;
-    if (!content.trim()) return;
-    const blob = new Blob([content], {
-      type: "application/json;charset=utf-8",
+  const recordRecent = (toolId: string) => {
+    setRecentIds((prev) => {
+      const next = [toolId, ...prev.filter((id) => id !== toolId)].slice(0, 8);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    const baseName = uploadedFileName.replace(/\.json$/i, "") || "formatted";
-    a.href = url;
-    a.download = `${baseName}${output ? "-formatted" : ""}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+  };
+
+  const handleToggleFavorite = (toolId: string) => {
+    setFavorites((prev) => {
+      const next = prev.includes(toolId)
+        ? prev.filter((id) => id !== toolId)
+        : [...prev, toolId];
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const handleNavigate = (nextPage: AppPage, toolId?: string) => {
+    if (nextPage === "home") {
+      pushPath("/");
+    } else if (nextPage === "about") {
+      pushPath("/about");
+    } else if (nextPage === "explore") {
+      setExploreCategory("all");
+      setIsToolsDirectory(false);
+      pushPath("/explore");
+    } else if (nextPage === "tools") {
+      if (toolId) {
+        setActiveToolId(toolId);
+        recordRecent(toolId);
+        pushPath(`/tools/${toolId}`);
+      } else {
+        setExploreCategory("all");
+        setIsToolsDirectory(true);
+        setPage("explore");
+        pushPath("/tools");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+    }
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleSelectTool = (toolId: string) => {
+    setActiveToolId(toolId);
+    recordRecent(toolId);
+    setPage("tools");
+    pushPath(`/tools/${toolId}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleSelectCategoryInExplore = (category: ToolCategoryId) => {
+    setExploreCategory(category);
+    setIsToolsDirectory(false);
+    setPage("explore");
+    pushPath(`/categories/${category}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      <Header />
+    <div className="min-h-screen bg-[#0B1220] text-[#E5E7EB]">
+      <TopNav
+        currentPage={page}
+        onNavigate={handleNavigate}
+        onOpenSearch={() => setSearchOpen(true)}
+      />
 
-      <main className="max-w-7xl w-full mx-auto px-4 py-5 flex-1 flex flex-col gap-4">
-        {/* Toolbar */}
-        <Toolbar
+      {page === "home" && (
+        <HomePage
+          input={input}
+          output={output}
           indent={indent}
           sortKeys={sortKeys}
-          copied={copied}
-          onFormat={handleFormat}
-          onMinify={handleMinify}
+          validation={validation}
+          onInputChange={setInput}
+          onOutputChange={setOutput}
+          onNavigate={handleNavigate}
+          onOpenSearch={() => setSearchOpen(true)}
+          onSelectCategoryInExplore={handleSelectCategoryInExplore}
+        />
+      )}
+
+      {page === "tools" && (
+        <ToolWorkspace
+          tool={activeTool}
+          input={input}
+          output={output}
+          indent={indent}
+          sortKeys={sortKeys}
+          validation={validation}
+          favorites={favorites}
+          recentIds={recentIds}
+          onInputChange={setInput}
+          onOutputChange={setOutput}
           onIndentChange={setIndent}
           onSortKeysChange={setSortKeys}
-          onLoadSample={(sample) => {
-            setUploadedFileName("");
-            setInput(sample);
-            setOutput("");
-          }}
-          onFileUpload={handleFileUpload}
-          onCopy={handleCopy}
-          onDownload={handleDownload}
-          onClear={() => {
-            setUploadedFileName("");
-            setInput("");
-            setOutput("");
-          }}
-          validSample={VALID_SAMPLE}
-          brokenSample={BROKEN_SAMPLE}
+          onToggleFavorite={handleToggleFavorite}
+          onSelectTool={handleSelectTool}
+          onNavigate={handleNavigate}
+          onSelectCategory={handleSelectCategoryInExplore}
         />
+      )}
 
-        {/* Status / Diagnostics Banner */}
-        <Diagnostics validation={validation} />
+      {page === "explore" && (
+        <ExplorePage
+          key={`${exploreCategory}-${isToolsDirectory}`}
+          initialCategory={exploreCategory}
+          isDirectoryView={isToolsDirectory}
+          favorites={favorites}
+          onToggleFavorite={handleToggleFavorite}
+          onNavigate={handleNavigate}
+          onSelectCategory={handleSelectCategoryInExplore}
+        />
+      )}
 
-        {/* Editors */}
-        <JsonEditors input={input} output={output} onInputChange={setInput} />
-      </main>
+      {page === "about" && <AboutPage onNavigate={handleNavigate} />}
+
+      <AppFloatingDock
+        currentPage={page}
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+        onNavigate={handleNavigate}
+        onOpenSearch={() => setSearchOpen(true)}
+        onOpenQuickPanel={(tab) => {
+          setQuickTab(tab);
+          setQuickOpen(true);
+        }}
+      />
+
+      <SearchDialog
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        onSelectTool={handleSelectTool}
+      />
+
+      <QuickPanelDialog
+        open={quickOpen}
+        tab={quickTab}
+        favorites={favorites}
+        recentIds={recentIds}
+        indent={indent}
+        sortKeys={sortKeys}
+        onOpenChange={setQuickOpen}
+        onTabChange={setQuickTab}
+        onSelectTool={handleSelectTool}
+        onIndentChange={setIndent}
+        onSortKeysChange={setSortKeys}
+      />
     </div>
   );
 }
