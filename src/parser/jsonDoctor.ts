@@ -461,19 +461,62 @@ function compareUtf16(left: string, right: string): number {
 }
 
 export function sortObjectKeys(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(sortObjectKeys);
-  }
-  if (value !== null && typeof value === "object") {
-    const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(value as Record<string, unknown>).sort(
-      compareUtf16,
-    )) {
-      sorted[key] = sortObjectKeys((value as Record<string, unknown>)[key]);
+  if (value === null || typeof value !== "object") return value;
+
+  type Container = Record<string, unknown> | unknown[];
+  const createContainer = (source: object): Container =>
+    Array.isArray(source) ? new Array(source.length) : {};
+  const assignObjectKey = (
+    target: Record<string, unknown>,
+    key: string,
+    child: unknown,
+  ) => {
+    Object.defineProperty(target, key, {
+      value: child,
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+  };
+
+  const sortedRoot = createContainer(value);
+  const stack: Array<{ source: Container; target: Container }> = [
+    { source: value as Container, target: sortedRoot },
+  ];
+
+  while (stack.length > 0) {
+    const { source, target } = stack.pop()!;
+    if (Array.isArray(source) && Array.isArray(target)) {
+      for (let index = 0; index < source.length; index++) {
+        if (!Object.prototype.hasOwnProperty.call(source, index)) continue;
+        const child = source[index];
+        if (child !== null && typeof child === "object") {
+          const sortedChild = createContainer(child);
+          target[index] = sortedChild;
+          stack.push({ source: child as Container, target: sortedChild });
+        } else {
+          target[index] = child;
+        }
+      }
+      continue;
     }
-    return sorted;
+
+    if (!Array.isArray(source) && !Array.isArray(target)) {
+      const sourceObject = source as Record<string, unknown>;
+      for (const key of Object.keys(sourceObject).sort(compareUtf16)) {
+        const child = sourceObject[key];
+        if (child !== null && typeof child === "object") {
+          const sortedChild = createContainer(child);
+          assignObjectKey(target, key, sortedChild);
+          stack.push({ source: child as Container, target: sortedChild });
+        } else {
+          assignObjectKey(target, key, child);
+        }
+      }
+    }
   }
-  return value;
+
+  return sortedRoot;
 }
 
 function getParserTokenDetail(message: string): string | undefined {
