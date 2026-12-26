@@ -96,6 +96,7 @@ export function ToolWorkspace({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [mobileEditor, setMobileEditor] = useState<"input" | "output">("input");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const category = getCategoryMeta(tool.category);
@@ -155,7 +156,7 @@ export function ToolWorkspace({
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] bg-[#101B2E]">
+    <div className="flex min-h-[calc(100vh-3.5rem)] bg-[#17212D]">
       <ToolSidebar
         activeToolId={tool.id}
         favorites={favorites}
@@ -165,7 +166,6 @@ export function ToolWorkspace({
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         onCloseMobile={() => setMobileSidebarOpen(false)}
         onSelectTool={onSelectTool}
-        onOpenExplore={() => onNavigate("explore")}
       />
 
       <div className="flex min-w-0 flex-1 flex-col xl:flex-row">
@@ -202,7 +202,7 @@ export function ToolWorkspace({
           </nav>
 
           {/* Tool Header */}
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#26364D] pb-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#344252] pb-4">
             <div className="flex items-start gap-3">
               <Button
                 variant="outline"
@@ -244,7 +244,7 @@ export function ToolWorkspace({
           </div>
 
           {tool.status === "coming-soon" ? (
-            <Card className="my-auto mx-auto max-w-xl border-[#26364D] bg-[#142033]">
+            <Card className="my-auto mx-auto max-w-xl border-[#344252] bg-[#273342]">
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">Coming Soon</Badge>
@@ -275,7 +275,7 @@ export function ToolWorkspace({
           ) : (
             <>
               {/* Processing Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#26364D] bg-[#142033] p-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#344252] bg-[#273342] p-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button size="sm" onClick={() => handleFormat()}>
                     <Sparkles className="h-3.5 w-3.5" />
@@ -371,13 +371,16 @@ export function ToolWorkspace({
                 </div>
               </div>
 
-              {/* Validation & Diagnostics */}
-              <DiagnosticsPanel validation={validation} />
+              <div className="flex gap-1 rounded-lg border border-[#344252] bg-[#17212D] p-1 lg:hidden" role="group" aria-label="Select editor pane">
+                <button type="button" aria-pressed={mobileEditor === "input"} onClick={() => setMobileEditor("input")} className={`flex-1 rounded-md px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86B] ${mobileEditor === "input" ? "bg-[#273342] text-[#E5E7EB]" : "text-[#94A3B8]"}`}>Input</button>
+                <button type="button" aria-pressed={mobileEditor === "output"} onClick={() => setMobileEditor("output")} className={`flex-1 rounded-md px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86B] ${mobileEditor === "output" ? "bg-[#273342] text-[#E5E7EB]" : "text-[#94A3B8]"}`}>Output</button>
+              </div>
 
-              {/* Dual Code Editors */}
-              <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2 min-h-[380px]">
-                <div className="flex flex-col overflow-hidden rounded-xl border border-[#26364D] bg-[#0B1424]">
-                  <div className="flex items-center justify-between border-b border-[#26364D] bg-[#142033] px-3.5 py-2 text-xs text-[#94A3B8]">
+              {/* Dual code editors: a pane switcher on small screens, side by side on desktop. */}
+              <div className="grid min-h-[380px] flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className={`${mobileEditor === "input" ? "flex" : "hidden"} min-w-0 flex-col gap-3 lg:flex`}>
+                <div className="flex min-h-[300px] flex-col overflow-hidden rounded-xl border border-[#344252] bg-[#0E141B]">
+                  <div className="flex items-center justify-between border-b border-[#344252] bg-[#273342] px-3.5 py-2 text-xs text-[#94A3B8]">
                     <label htmlFor="ws-input" className="font-medium text-[#E5E7EB]">
                       Input JSON
                     </label>
@@ -389,12 +392,15 @@ export function ToolWorkspace({
                     onChange={(e) => onInputChange(e.target.value)}
                     spellCheck={false}
                     placeholder="Paste or type JSON here..."
-                    className="min-h-[300px] flex-1 w-full resize-none bg-[#0B1424] p-3.5 font-mono text-xs leading-relaxed text-[#E5E7EB] focus:outline-none"
+                    className="min-h-[300px] flex-1 w-full resize-none bg-[#0E141B] p-3.5 font-mono text-xs leading-relaxed text-[#E5E7EB] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C9A86B]"
                   />
+                  <div className="border-t border-[#344252] p-3"><DiagnosticsPanel validation={validation} /></div>
                 </div>
 
-                <div className="flex flex-col overflow-hidden rounded-xl border border-[#26364D] bg-[#0B1424]">
-                  <div className="flex items-center justify-between border-b border-[#26364D] bg-[#142033] px-3.5 py-2 text-xs text-[#94A3B8]">
+                </div>
+
+                <div className={`${mobileEditor === "output" ? "flex" : "hidden"} min-w-0 flex-col overflow-hidden rounded-xl border border-[#344252] bg-[#0E141B] lg:flex`}>
+                  <div className="flex items-center justify-between border-b border-[#344252] bg-[#273342] px-3.5 py-2 text-xs text-[#94A3B8]">
                     <label htmlFor="ws-output" className="font-medium text-[#E5E7EB]">
                       Output
                     </label>
@@ -410,7 +416,7 @@ export function ToolWorkspace({
                     readOnly
                     spellCheck={false}
                     placeholder="Processed output will appear here..."
-                    className="min-h-[300px] flex-1 w-full resize-none bg-[#0B1424] p-3.5 font-mono text-xs leading-relaxed text-[#22C55E] focus:outline-none"
+                    className="min-h-[300px] flex-1 w-full resize-none bg-[#0E141B] p-3.5 font-mono text-xs leading-relaxed text-[#22C55E] focus:outline-none"
                   />
                 </div>
               </div>
@@ -420,7 +426,7 @@ export function ToolWorkspace({
           {seoContent && (
             <section
               aria-label={`${tool.name} documentation`}
-              className="mt-6 space-y-6 border-t border-[#26364D] pt-6"
+              className="mt-6 space-y-6 border-t border-[#344252] pt-6"
             >
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <Card>
@@ -465,10 +471,10 @@ export function ToolWorkspace({
                     <CardTitle className="text-sm">Example Input &amp; Output</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-2">
-                    <pre className="overflow-x-auto rounded-md border border-[#26364D] bg-[#0B1424] p-2.5 font-mono text-[11px] text-[#E5E7EB]">
+                    <pre className="overflow-x-auto rounded-md border border-[#344252] bg-[#0E141B] p-2.5 font-mono text-[11px] text-[#E5E7EB]">
                       <code>{seoContent.exampleInput}</code>
                     </pre>
-                    <pre className="overflow-x-auto rounded-md border border-[#26364D] bg-[#0B1424] p-2.5 font-mono text-[11px] text-[#22C55E]">
+                    <pre className="overflow-x-auto rounded-md border border-[#344252] bg-[#0E141B] p-2.5 font-mono text-[11px] text-[#22C55E]">
                       <code>{seoContent.exampleOutput}</code>
                     </pre>
                   </CardContent>
@@ -486,7 +492,7 @@ export function ToolWorkspace({
                         <li key={s}>{s}</li>
                       ))}
                     </ul>
-                    <ul className="list-disc space-y-1 border-t border-[#26364D] pt-2.5 pl-4">
+                    <ul className="list-disc space-y-1 border-t border-[#344252] pt-2.5 pl-4">
                       {seoContent.limitations.map((lim) => (
                         <li key={lim}>{lim}</li>
                       ))}
@@ -526,7 +532,7 @@ export function ToolWorkspace({
                         e.preventDefault();
                         onSelectTool(rel.id);
                       }}
-                      className="rounded-md border border-[#26364D] bg-[#142033] px-2.5 py-1 text-xs text-[#E5E7EB] hover:border-[#3B82F6]"
+                      className="rounded-md border border-[#344252] bg-[#273342] px-2.5 py-1 text-xs text-[#E5E7EB] hover:border-[#C9A86B]"
                     >
                       {rel.name}
                     </a>
@@ -541,7 +547,6 @@ export function ToolWorkspace({
           tool={tool}
           indent={indent}
           sortKeys={sortKeys}
-          validation={validation}
           onIndentChange={onIndentChange}
           onSortKeysChange={onSortKeysChange}
           onResetSettings={handleResetSettings}

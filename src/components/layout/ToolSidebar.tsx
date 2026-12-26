@@ -19,6 +19,7 @@ import { ScrollArea } from "../ui/scroll-area";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { cn } from "../../lib/utils";
+import { matchesToolSearch } from "../../lib/toolSearch";
 
 interface ToolSidebarProps {
   activeToolId: string;
@@ -29,7 +30,6 @@ interface ToolSidebarProps {
   onToggleCollapse: () => void;
   onCloseMobile: () => void;
   onSelectTool: (toolId: string) => void;
-  onOpenExplore: () => void;
 }
 
 export function ToolSidebar({
@@ -41,12 +41,11 @@ export function ToolSidebar({
   onToggleCollapse,
   onCloseMobile,
   onSelectTool,
-  onOpenExplore,
 }: ToolSidebarProps) {
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<Record<ToolCategoryId, boolean>>({
-    "validators-formatters": true,
-    "view-query": true,
+    "validators-formatters": false,
+    "view-query": false,
     "data-converters": false,
     "code-generators": false,
     "developer-workflows": false,
@@ -55,12 +54,7 @@ export function ToolSidebar({
   const filteredTools = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return TOOLS_REGISTRY;
-    return TOOLS_REGISTRY.filter(
-      (tool) =>
-        tool.name.toLowerCase().includes(q) ||
-        tool.description.toLowerCase().includes(q) ||
-        tool.tags.some((tag) => tag.includes(q)),
-    );
+    return TOOLS_REGISTRY.filter((tool) => matchesToolSearch(tool, q));
   }, [query]);
 
   const favoriteTools = useMemo(
@@ -82,7 +76,7 @@ export function ToolSidebar({
 
   if (collapsed && !mobileOpen) {
     return (
-      <aside className="hidden lg:flex w-12 shrink-0 flex-col items-center border-r border-[#26364D] bg-[#0F1B2D] py-3">
+      <aside className="hidden lg:flex w-12 shrink-0 flex-col items-center border-r border-[#344252] bg-[#17212D] py-3">
         <Button
           variant="ghost"
           size="icon"
@@ -97,18 +91,9 @@ export function ToolSidebar({
   }
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#0F1B2D] text-[#E5E7EB]">
-      <div className="flex items-center justify-between border-b border-[#26364D] px-3 py-2.5">
-        <button
-          type="button"
-          onClick={() => {
-            onOpenExplore();
-            onCloseMobile();
-          }}
-          className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8] hover:text-[#E5E7EB] cursor-pointer"
-        >
-          All Tools ({TOOLS_REGISTRY.length})
-        </button>
+    <div className="flex h-full flex-col bg-[#17212D] text-[#E5E7EB]">
+      <div className="flex items-center justify-between border-b border-[#344252] px-3 py-2.5">
+        <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Categories</span>
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
@@ -131,7 +116,7 @@ export function ToolSidebar({
         </div>
       </div>
 
-      <div className="p-2.5 border-b border-[#26364D]">
+      <div className="p-2.5 border-b border-[#344252]">
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#94A3B8]" />
           <Input
@@ -165,8 +150,8 @@ export function ToolSidebar({
                     className={cn(
                       "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors cursor-pointer",
                       activeToolId === tool.id
-                        ? "bg-[#3B82F6]/15 text-[#E5E7EB] border border-[#3B82F6]/40"
-                        : "text-[#94A3B8] hover:bg-[#142033] hover:text-[#E5E7EB]",
+                        ? "bg-[#C9A86B]/15 text-[#E5E7EB] border border-[#C9A86B]/40"
+                        : "text-[#94A3B8] hover:bg-[#273342] hover:text-[#E5E7EB]",
                     )}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -181,7 +166,7 @@ export function ToolSidebar({
         {!query && recentTools.length > 0 && (
           <div className="mb-3">
             <div className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-              <Clock className="h-3 w-3 text-[#3B82F6]" />
+              <Clock className="h-3 w-3 text-[#C9A86B]" />
               <span>Recently Used</span>
             </div>
             <div className="mt-1 space-y-0.5">
@@ -198,8 +183,8 @@ export function ToolSidebar({
                     className={cn(
                       "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors cursor-pointer",
                       activeToolId === tool.id
-                        ? "bg-[#3B82F6]/15 text-[#E5E7EB] border border-[#3B82F6]/40"
-                        : "text-[#94A3B8] hover:bg-[#142033] hover:text-[#E5E7EB]",
+                        ? "bg-[#C9A86B]/15 text-[#E5E7EB] border border-[#C9A86B]/40"
+                        : "text-[#94A3B8] hover:bg-[#273342] hover:text-[#E5E7EB]",
                     )}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -223,7 +208,8 @@ export function ToolSidebar({
                 <button
                   type="button"
                   onClick={() => toggleCategory(category.id)}
-                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-medium text-[#E5E7EB] hover:bg-[#142033] cursor-pointer"
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-medium text-[#E5E7EB] hover:bg-[#273342] cursor-pointer"
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     {isOpen ? (
@@ -231,7 +217,7 @@ export function ToolSidebar({
                     ) : (
                       <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
                     )}
-                    <CatIcon className="h-3.5 w-3.5 shrink-0 text-[#3B82F6]" />
+                    <CatIcon className="h-3.5 w-3.5 shrink-0 text-[#C9A86B]" />
                     <span className="truncate">{category.name}</span>
                   </span>
                   <span className="ml-1 text-[10px] text-[#94A3B8]">
@@ -255,8 +241,8 @@ export function ToolSidebar({
                           className={cn(
                             "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors cursor-pointer",
                             isActive
-                              ? "bg-[#3B82F6]/15 text-[#E5E7EB] border border-[#3B82F6]/40"
-                              : "text-[#94A3B8] hover:bg-[#142033] hover:text-[#E5E7EB]",
+                              ? "bg-[#C9A86B]/15 text-[#E5E7EB] border border-[#C9A86B]/40"
+                              : "text-[#94A3B8] hover:bg-[#273342] hover:text-[#E5E7EB]",
                           )}
                         >
                           <span className="flex items-center gap-2 min-w-0">
@@ -288,7 +274,7 @@ export function ToolSidebar({
 
   return (
     <>
-      <aside className="hidden lg:block w-72 shrink-0 border-r border-[#26364D] bg-[#0F1B2D]">
+      <aside className="hidden lg:block w-72 shrink-0 border-r border-[#344252] bg-[#17212D]">
         {sidebarContent}
       </aside>
 
@@ -299,7 +285,7 @@ export function ToolSidebar({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] border-r border-[#26364D] bg-[#0F1B2D] shadow-2xl">
+          <aside className="relative z-10 w-72 max-w-[85vw] border-r border-[#344252] bg-[#17212D] shadow-2xl">
             {sidebarContent}
           </aside>
         </div>

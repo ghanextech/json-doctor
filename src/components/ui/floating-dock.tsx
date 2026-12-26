@@ -73,8 +73,8 @@ const FloatingDockMobile = ({
                     onClick={() => setOpen(false)}
                     aria-label={item.title}
                     className={cn(
-                      "flex h-10 w-10 items-center justify-center rounded-full border border-[#26364D] bg-[#0F1B2D] shadow-lg",
-                      item.active && "border-[#3B82F6] bg-[#142033] text-[#3B82F6]",
+                      "flex h-10 w-10 items-center justify-center rounded-full border border-[#344252] bg-[#17212D] shadow-lg",
+                      item.active && "border-[#C9A86B] bg-[#273342] text-[#C9A86B]",
                     )}
                   >
                     <div className="h-4 w-4">{item.icon}</div>
@@ -88,8 +88,8 @@ const FloatingDockMobile = ({
                     }}
                     aria-label={item.title}
                     className={cn(
-                      "flex h-10 w-10 items-center justify-center rounded-full border border-[#26364D] bg-[#0F1B2D] shadow-lg cursor-pointer",
-                      item.active && "border-[#3B82F6] bg-[#142033] text-[#3B82F6]",
+                      "flex h-10 w-10 items-center justify-center rounded-full border border-[#344252] bg-[#17212D] shadow-lg cursor-pointer",
+                      item.active && "border-[#C9A86B] bg-[#273342] text-[#C9A86B]",
                     )}
                   >
                     <div className="h-4 w-4">{item.icon}</div>
@@ -104,7 +104,7 @@ const FloatingDockMobile = ({
         type="button"
         onClick={() => setOpen(!open)}
         aria-label="Toggle quick dock"
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-[#26364D] bg-[#0F1B2D] text-[#E5E7EB] shadow-lg cursor-pointer"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-[#344252] bg-[#17212D] text-[#E5E7EB] shadow-lg cursor-pointer"
       >
         <PanelBottomOpen className="h-5 w-5 text-[#94A3B8]" />
       </button>
@@ -126,7 +126,7 @@ const FloatingDockDesktop = ({
       onMouseMove={(e) => mouseX.set(e.pageX)}
       onMouseLeave={() => mouseX.set(Infinity)}
       className={cn(
-        "mx-auto hidden h-14 items-end gap-3 rounded-2xl border border-[#26364D] bg-[#0F1B2D]/95 px-4 pb-2.5 shadow-2xl backdrop-blur-md md:flex",
+        "mx-auto hidden h-14 items-end gap-3 rounded-2xl border border-[#344252] bg-[#17212D]/95 px-4 pb-2.5 shadow-2xl backdrop-blur-md md:flex",
         className,
       )}
     >
@@ -190,8 +190,8 @@ function IconContainer({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={cn(
-        "relative flex aspect-square items-center justify-center rounded-full border border-[#26364D] bg-[#142033] text-[#94A3B8] transition-colors hover:text-[#E5E7EB]",
-        active && "border-[#3B82F6] bg-[#3B82F6]/20 text-[#3B82F6]",
+        "relative flex aspect-square items-center justify-center rounded-full border border-[#344252] bg-[#273342] text-[#94A3B8] transition-colors hover:text-[#E5E7EB]",
+        active && "border-[#C9A86B] bg-[#C9A86B]/20 text-[#C9A86B]",
       )}
     >
       <AnimatePresence>
@@ -200,7 +200,7 @@ function IconContainer({
             initial={{ opacity: 0, y: 10, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: 2, x: "-50%" }}
-            className="absolute -top-8 left-1/2 w-fit whitespace-pre rounded-md border border-[#26364D] bg-[#0B1220] px-2 py-0.5 text-xs text-[#E5E7EB] shadow-md"
+            className="absolute -top-8 left-1/2 w-fit whitespace-pre rounded-md border border-[#344252] bg-[#0E141B] px-2 py-0.5 text-xs text-[#E5E7EB] shadow-md"
           >
             {title}
           </motion.div>

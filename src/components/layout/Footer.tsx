@@ -19,7 +19,7 @@ const SOCIAL_LINKS = [
 
 export function Footer({ onNavigate }: FooterProps) {
   return (
-    <footer className="border-t border-[#26364D] bg-[#0F1B2D] pb-24 pt-10 text-sm text-[#94A3B8]">
+    <footer className="border-t border-[#344252] bg-[#17212D] pb-8 pt-10 text-sm text-[#94A3B8]">
       <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-8 px-4 md:grid-cols-4">
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-[#E5E7EB] font-semibold">

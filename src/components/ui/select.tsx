@@ -14,7 +14,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-9 w-full items-center justify-between rounded-md border border-[#26364D] bg-[#0B1424] px-3 py-2 text-xs text-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#3B82F6] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
+      "flex h-9 w-full items-center justify-between rounded-md border border-[#344252] bg-[#0E141B] px-3 py-2 text-xs text-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#C9A86B] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
       className,
     )}
     {...props}
@@ -35,7 +35,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "relative z-50 max-h-60 min-w-[8rem] overflow-hidden rounded-md border border-[#26364D] bg-[#0F1B2D] text-[#E5E7EB] shadow-xl",
+        "relative z-50 max-h-60 min-w-[8rem] overflow-hidden rounded-md border border-[#344252] bg-[#17212D] text-[#E5E7EB] shadow-xl",
         position === "popper" && "translate-y-1",
         className,
       )}
@@ -55,14 +55,14 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-xs outline-none focus:bg-[#142033] focus:text-[#E5E7EB]",
+      "relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-xs outline-none focus:bg-[#273342] focus:text-[#E5E7EB]",
       className,
     )}
     {...props}
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Check className="h-3.5 w-3.5 text-[#3B82F6]" />
+        <Check className="h-3.5 w-3.5 text-[#C9A86B]" />
       </SelectPrimitive.ItemIndicator>
     </span>
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

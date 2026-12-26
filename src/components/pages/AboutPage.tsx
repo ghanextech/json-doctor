@@ -42,8 +42,8 @@ const COMMUNITY_WAYS = [
 
 export function AboutPage({ onNavigate }: AboutPageProps) {
   return (
-    <div className="min-h-screen bg-[#0B1220] text-[#E5E7EB]">
-      <div className="mx-auto max-w-5xl px-4 py-12 pb-24 space-y-10">
+    <div className="min-h-screen bg-[#0E141B] text-[#E5E7EB]">
+      <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 pb-8">
         {/* About JSON Doctor */}
         <section className="space-y-4">
           <h1 className="text-3xl font-bold tracking-tight text-[#E5E7EB]">
@@ -74,7 +74,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
 
             <Card>
               <CardHeader className="pb-2">
-                <Layers className="h-5 w-5 text-[#3B82F6]" />
+                <Layers className="h-5 w-5 text-[#C9A86B]" />
                 <CardTitle className="mt-2 text-sm">
                   Practical Tool Suite
                 </CardTitle>
@@ -87,7 +87,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
 
             <Card>
               <CardHeader className="pb-2">
-                <Lock className="h-5 w-5 text-[#3B82F6]" />
+                <Lock className="h-5 w-5 text-[#C9A86B]" />
                 <CardTitle className="mt-2 text-sm">
                   Optional Phase 2 AI
                 </CardTitle>
@@ -162,7 +162,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
 
         {/* About Ghanex Tech */}
         <section>
-          <Card className="bg-[#0F1B2D]">
+          <Card className="bg-[#17212D]">
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -171,7 +171,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                   </Badge>
                   <CardTitle className="text-lg">About Ghanex Tech</CardTitle>
                 </div>
-                <span className="text-xs italic text-[#3B82F6]">
+                <span className="text-xs italic text-[#C9A86B]">
                   &ldquo;Software built around the way you work.&rdquo;
                 </span>
               </div>
@@ -186,9 +186,9 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                 {GHANEX_TECH_AREAS.map((area) => (
                   <li
                     key={area}
-                    className="flex items-center gap-2 rounded-md border border-[#26364D] bg-[#142033] px-3 py-2 text-[#E5E7EB]"
+                    className="flex items-center gap-2 rounded-md border border-[#344252] bg-[#273342] px-3 py-2 text-[#E5E7EB]"
                   >
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3B82F6]" />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C9A86B]" />
                     <span>{area}</span>
                   </li>
                 ))}
@@ -233,9 +233,9 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
               return (
                 <div
                   key={item.label}
-                  className="flex items-center gap-3 rounded-lg border border-[#26364D] bg-[#142033] px-3.5 py-3 text-xs text-[#E5E7EB]"
+                  className="flex items-center gap-3 rounded-lg border border-[#344252] bg-[#273342] px-3.5 py-3 text-xs text-[#E5E7EB]"
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-[#3B82F6]" />
+                  <Icon className="h-4 w-4 shrink-0 text-[#C9A86B]" />
                   <span>{item.label}</span>
                 </div>
               );

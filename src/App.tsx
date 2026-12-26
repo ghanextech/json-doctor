@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { validateJson, type FormatOptions } from "./parser/jsonDoctor";
+import { formatJson, minifyJson, validateJson, type FormatOptions } from "./parser/jsonDoctor";
 import {
   getCategoryMeta,
   getToolById,
@@ -12,7 +12,6 @@ import {
 } from "./data/toolSeoContent";
 import { applyPageSeo } from "./lib/seo";
 import { TopNav, type AppPage } from "./components/layout/TopNav";
-import { AppFloatingDock } from "./components/layout/AppFloatingDock";
 import { HomePage } from "./components/pages/HomePage";
 import { ExplorePage } from "./components/pages/ExplorePage";
 import { AboutPage } from "./components/pages/AboutPage";
@@ -43,6 +42,9 @@ function parseLocationPath(pathname: string): ParsedRoute {
   }
   if (clean === "/about") {
     return { page: "about", toolId: "json-validator", categoryId: "all" };
+  }
+  if (clean === "/workspace") {
+    return { page: "workspace", toolId: "json-validator", categoryId: "all" };
   }
   if (clean === "/explore") {
     return { page: "explore", toolId: "json-validator", categoryId: "all" };
@@ -224,13 +226,13 @@ export function App() {
       return;
     }
 
-    if (page === "tools") {
+    if (page === "tools" || page === "workspace") {
       const seo = IMPLEMENTED_TOOL_SEO[activeTool.id];
       const catMeta = getCategoryMeta(activeTool.category);
       applyPageSeo({
         title: seo?.seoTitle ?? `${activeTool.name} — JSON Doctor`,
         description: seo?.metaDescription ?? activeTool.description,
-        path: `/tools/${activeTool.id}`,
+        path: page === "workspace" ? "/workspace" : `/tools/${activeTool.id}`,
         indexable: activeTool.status === "implemented",
         breadcrumbs: [
           { name: "Home", path: "/" },
@@ -298,12 +300,15 @@ export function App() {
   const handleNavigate = (nextPage: AppPage, toolId?: string) => {
     if (nextPage === "home") {
       pushPath("/");
+    } else if (nextPage === "workspace") {
+      setActiveToolId((current) => getToolById(current)?.status === "implemented" ? current : "json-validator");
+      pushPath("/workspace");
     } else if (nextPage === "about") {
       pushPath("/about");
     } else if (nextPage === "explore") {
       setExploreCategory("all");
-      setIsToolsDirectory(false);
-      pushPath("/explore");
+      setIsToolsDirectory(true);
+      pushPath("/tools");
     } else if (nextPage === "tools") {
       if (toolId) {
         setActiveToolId(toolId);
@@ -330,7 +335,15 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleSelectCategoryInExplore = (category: ToolCategoryId) => {
+  const handleSelectCategoryInExplore = (category: ToolCategoryId | "all") => {
+    if (category === "all") {
+      setExploreCategory("all");
+      setIsToolsDirectory(true);
+      setPage("explore");
+      pushPath("/tools");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     setExploreCategory(category);
     setIsToolsDirectory(false);
     setPage("explore");
@@ -338,30 +351,47 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleRunAction = (action: "validate" | "format" | "minify" | "sort") => {
+    if (action === "validate") {
+      setOutput("");
+      handleSelectTool("json-validator");
+      return;
+    }
+    if (action === "minify") {
+      const result = minifyJson(input);
+      setOutput(result.ok ? result.output : "");
+      handleSelectTool("json-minify");
+      return;
+    }
+    const shouldSort = action === "sort" || sortKeys;
+    const result = formatJson(input, { indent, sortKeys: shouldSort });
+    setOutput(result.ok ? result.output : "");
+    handleSelectTool(action === "sort" ? "json-sort" : "json-formatter");
+  };
+
   return (
-    <div className="min-h-screen bg-[#0B1220] text-[#E5E7EB]">
+    <div className="min-h-screen bg-[var(--app-bg)] text-[var(--text-primary)]">
       <TopNav
         currentPage={page}
+        theme={theme}
         onNavigate={handleNavigate}
         onOpenSearch={() => setSearchOpen(true)}
+        onOpenSettings={() => { setQuickTab("settings"); setQuickOpen(true); }}
+        onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
       />
 
       {page === "home" && (
         <HomePage
-          input={input}
-          output={output}
-          indent={indent}
-          sortKeys={sortKeys}
-          validation={validation}
-          onInputChange={setInput}
-          onOutputChange={setOutput}
+          favorites={favorites}
+          recentIds={recentIds}
           onNavigate={handleNavigate}
           onOpenSearch={() => setSearchOpen(true)}
+          onOpenQuickPanel={(tab) => { setQuickTab(tab); setQuickOpen(true); }}
           onSelectCategoryInExplore={handleSelectCategoryInExplore}
         />
       )}
 
-      {page === "tools" && (
+      {(page === "tools" || page === "workspace") && (
         <ToolWorkspace
           tool={activeTool}
           input={input}
@@ -396,22 +426,13 @@ export function App() {
 
       {page === "about" && <AboutPage onNavigate={handleNavigate} />}
 
-      <AppFloatingDock
-        currentPage={page}
-        theme={theme}
-        onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
-        onNavigate={handleNavigate}
-        onOpenSearch={() => setSearchOpen(true)}
-        onOpenQuickPanel={(tab) => {
-          setQuickTab(tab);
-          setQuickOpen(true);
-        }}
-      />
-
       <SearchDialog
         open={searchOpen}
         onOpenChange={setSearchOpen}
         onSelectTool={handleSelectTool}
+        favorites={favorites}
+        recentIds={recentIds}
+        onRunAction={handleRunAction}
       />
 
       <QuickPanelDialog

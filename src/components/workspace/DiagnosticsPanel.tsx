@@ -80,8 +80,8 @@ export function DiagnosticsPanel({ validation }: DiagnosticsPanelProps) {
 
   if (validation.error.message === "Input is empty.") {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-[#26364D] bg-[#142033] px-4 py-3 text-sm text-[#94A3B8]">
-        <Info className="h-4 w-4 shrink-0 text-[#3B82F6]" />
+      <div className="flex items-center gap-2 rounded-xl border border-[#344252] bg-[#273342] px-4 py-3 text-sm text-[#94A3B8]">
+        <Info className="h-4 w-4 shrink-0 text-[#C9A86B]" />
         <span className="font-medium text-[#E5E7EB]">Ready for JSON</span>
         <span className="text-xs">
           Paste, load a sample, or upload a .json file to validate locally.
@@ -95,7 +95,7 @@ export function DiagnosticsPanel({ validation }: DiagnosticsPanelProps) {
       aria-label="JSON error diagnostics"
       aria-live="polite"
       role="alert"
-      className="overflow-hidden rounded-xl border border-[#EF4444]/40 bg-[#142033]"
+      className="overflow-hidden rounded-xl border border-[#EF4444]/40 bg-[#273342]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EF4444]/25 bg-[#EF4444]/10 px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -109,14 +109,14 @@ export function DiagnosticsPanel({ validation }: DiagnosticsPanelProps) {
             </p>
           </div>
         </div>
-        <div className="rounded-md border border-[#EF4444]/30 bg-[#0B1424] px-2.5 py-1 font-mono text-xs text-[#E5E7EB]">
+        <div className="rounded-md border border-[#EF4444]/30 bg-[#0E141B] px-2.5 py-1 font-mono text-xs text-[#E5E7EB]">
           Ln {validation.error.line} : Col {validation.error.column}
         </div>
       </div>
 
       <div className="grid gap-3 p-3.5 md:grid-cols-[minmax(0,1.4fr)_minmax(220px,1fr)]">
         {validation.error.snippet ? (
-          <pre className="max-h-36 overflow-auto rounded-lg border border-[#26364D] bg-[#0B1424] p-3 font-mono text-xs leading-5 text-[#E5E7EB]">
+          <pre className="max-h-36 overflow-auto rounded-lg border border-[#344252] bg-[#0E141B] p-3 font-mono text-xs leading-5 text-[#E5E7EB]">
             <code>{validation.error.snippet}</code>
           </pre>
         ) : null}
